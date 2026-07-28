@@ -33,6 +33,7 @@ export async function runCheck(
   result: AgentResult,
   originalInput: string,
   usage?: { in: number; out: number },
+  toolTranscript?: { tool: string; input: string; output: string }[],
 ): Promise<CheckResult> {
   // Layer 1: the schema check. Free, instant, deterministic.
   const schemaProblems = checkAgainstSchema(result);
@@ -49,20 +50,35 @@ export async function runCheck(
   }
   if (!rubric) return { pass: true, reasons: ['schema OK (no rubric.md, so no quality check)'] };
 
+  // The evidence trail: what the agent actually looked up. Without this the
+  // judge can't tell a sourced claim from an invented one.
+  const evidence =
+    toolTranscript && toolTranscript.length > 0
+      ? toolTranscript
+          .map(
+            (t) =>
+              `The agent called ${t.tool} with ${t.input} and saw:\n${t.output.slice(0, 3000)}`,
+          )
+          .join('\n\n')
+      : 'The agent made no tool calls — it saw only the input above.';
+
   const judgeResponse = await client.messages.create({
     model: MODELS.judge.id,
     max_tokens: 1000,
     system:
       'You are a strict quality grader. You will be given grading criteria, the original input, ' +
-      'and a result produced by another AI. Grade the result against the criteria exactly as ' +
-      'written. Respond with ONLY a JSON object: {"pass": true/false, "reasons": ["..."]} — ' +
-      'reasons should be short plain-English sentences. When it passes, one sentence saying why is enough.',
+      'the evidence the agent gathered with its tools, and the result it produced. Grade the ' +
+      'result against the criteria exactly as written — a claim counts as sourced if the ' +
+      'evidence supports it. Respond with ONLY a JSON object: ' +
+      '{"pass": true/false, "reasons": ["..."]} — reasons should be short plain-English ' +
+      'sentences. When it passes, one sentence saying why is enough.',
     messages: [
       {
         role: 'user',
         content:
           `GRADING CRITERIA:\n${rubric}\n\n` +
           `ORIGINAL INPUT:\n${originalInput.slice(0, 4000)}\n\n` +
+          `EVIDENCE THE AGENT GATHERED:\n${evidence}\n\n` +
           `RESULT TO GRADE:\n${JSON.stringify(result, null, 2)}`,
       },
     ],

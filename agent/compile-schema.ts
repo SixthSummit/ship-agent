@@ -8,21 +8,22 @@ type JsonSchemaProp = Record<string, unknown>;
 
 function toJsonSchemaProp(spec: FieldSpec): JsonSchemaProp {
   // Every field is nullable so the missing-data rule is always expressible.
+  // (anyOf with null is the shape the API accepts for nullable values.)
+  const nullable = (inner: Record<string, unknown>) => ({
+    anyOf: [inner, { type: 'null' }],
+    description: spec.description,
+  });
   switch (spec.type) {
     case 'string':
-      return { type: ['string', 'null'], description: spec.description };
+      return nullable({ type: 'string' });
     case 'number':
-      return { type: ['number', 'null'], description: spec.description };
+      return nullable({ type: 'number' });
     case 'boolean':
-      return { type: ['boolean', 'null'], description: spec.description };
+      return nullable({ type: 'boolean' });
     case 'enum':
-      return {
-        type: ['string', 'null'],
-        enum: [...spec.options, null],
-        description: spec.description,
-      };
+      return nullable({ type: 'string', enum: [...spec.options] });
     case 'list':
-      return { type: ['array', 'null'], items: { type: 'string' }, description: spec.description };
+      return nullable({ type: 'array', items: { type: 'string' } });
   }
 }
 

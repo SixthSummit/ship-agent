@@ -10,16 +10,13 @@
 //
 // Run it with: npm run review
 
-import { config as loadDotenv } from 'dotenv';
-loadDotenv({ quiet: true });
-import { createInterface } from 'node:readline/promises';
+import './lib/env.ts';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { listRuns, updateRun } from './lib/runs.ts';
 import { saveExample } from './lib/examples.ts';
+import { ask, closeAsk } from './lib/ask.ts';
 import { banner, dim } from './lib/print.ts';
-
-const rl = createInterface({ input: process.stdin, output: process.stdout });
 
 async function main() {
   const runs = await listRuns();
@@ -28,7 +25,7 @@ async function main() {
   if (unreviewed.length === 0) {
     console.log('Nothing to review — every recorded run has been looked at.');
     console.log(dim('(Runs are recorded in runs/ each time you `npm start`.)'));
-    rl.close();
+    closeAsk();
     return;
   }
 
@@ -44,7 +41,7 @@ async function main() {
       console.log(dim(`\nCheck said: ${record.check.reasons.join('; ')}`));
     }
 
-    const verdict = await ask('\nWas this output good? (y = good / n = bad / s = skip) ');
+    const verdict = await askChoice('\nWas this output good? (y = good / n = bad / s = skip) ');
     if (verdict === 's') continue;
 
     if (verdict === 'y') {
@@ -58,8 +55,8 @@ async function main() {
     console.log('\nWhat SHOULD the output have been? Two ways to answer:');
     console.log('  - paste corrected JSON (just the fields that were wrong is fine), or');
     console.log('  - describe the fix in a sentence.');
-    const correctionText = (await rl.question('> ')).trim();
-    const note = (await rl.question('One line on WHY it was wrong (optional): ')).trim();
+    const correctionText = (await ask('> ')).trim();
+    const note = (await ask('One line on WHY it was wrong (optional): ')).trim();
 
     // If they pasted JSON, merge it over the original; else keep their prose.
     let right: unknown = correctionText;
@@ -107,14 +104,15 @@ async function main() {
     );
   }
 
-  rl.close();
+  closeAsk();
   banner('Review done. Next: `npm run eval` to score, `npm run learn` to improve the instructions.');
 }
 
-async function ask(q: string): Promise<string> {
+async function askChoice(q: string): Promise<string> {
   while (true) {
-    const a = (await rl.question(q)).trim().toLowerCase();
+    const a = (await ask(q)).trim().toLowerCase();
     if (['y', 'n', 's'].includes(a)) return a;
+    if (a === '') return 's'; // input ended — treat as skip
     console.log('Please answer y, n, or s.');
   }
 }

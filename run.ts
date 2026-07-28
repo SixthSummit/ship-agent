@@ -17,8 +17,7 @@
 // agent/skills/, what it can TOUCH in agent/tools/, and where results GO in
 // config.ts.
 
-import { config as loadDotenv } from 'dotenv';
-loadDotenv({ quiet: true });
+import './lib/env.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { MODELS, costOf } from './agent/model.ts';
 import { tools } from './agent/tools/index.ts';
@@ -47,10 +46,16 @@ async function buildSystemPrompt(): Promise<string> {
 
 // ── One full agent run: the loop, then the check, then delivery ─────────────
 
-export async function runAgent(text: string, label: string, opts?: { quiet?: boolean }) {
+export async function runAgent(
+  text: string,
+  label: string,
+  opts?: { quiet?: boolean; feedback?: string[] },
+) {
   const quiet = opts?.quiet ?? false;
   const system = await buildSystemPrompt();
   const usage = { in: 0, out: 0 };
+  // Everything the agent looked up this run — the check uses it as evidence.
+  const toolTranscript: { tool: string; input: string; output: string }[] = [];
 
   const apiTools = tools.map((t) => ({
     name: t.name,
@@ -58,8 +63,16 @@ export async function runAgent(text: string, label: string, opts?: { quiet?: boo
     input_schema: t.inputSchema,
   }));
 
+  // On a retry, the rejection reasons ride alongside the input — the input
+  // itself stays pristine so the check always grades against the real work.
+  const retryNote = opts?.feedback?.length
+    ? `\n\nA previous attempt at this was rejected by a quality check for these reasons:\n` +
+      opts.feedback.map((r) => `- ${r}`).join('\n') +
+      `\nAddress the reasons and produce a corrected result.`
+    : '';
+
   const messages: Anthropic.MessageParam[] = [
-    { role: 'user', content: `Process this:\n\n${text}` },
+    { role: 'user', content: `Process this:\n\n${text}${retryNote}` },
   ];
 
   // THE LOOP. Each pass = one round of model reasoning. It exits when the
@@ -109,6 +122,7 @@ export async function runAgent(text: string, label: string, opts?: { quiet?: boo
         ? await tool.run(use.input as Record<string, string>)
         : `No tool named "${use.name}" is registered.`;
       if (!quiet) step(4, 'RESULT SEEN', truncate(output, 400));
+      toolTranscript.push({ tool: use.name, input: JSON.stringify(use.input), output });
       results.push({ type: 'tool_result', tool_use_id: use.id, content: output });
     }
     messages.push({ role: 'user', content: results });
@@ -152,7 +166,7 @@ export async function runAgent(text: string, label: string, opts?: { quiet?: boo
 
   // STEP 6 · CHECK — grade it before it leaves. Fail → retry with the
   // reasons; fail again → hold for human review, don't deliver.
-  const checked = await runCheck(result, text, usage);
+  const checked = await runCheck(result, text, usage, toolTranscript);
   if (!quiet) {
     step(
       6,
@@ -191,16 +205,12 @@ async function main() {
   usage.out += attempt.usage.out;
 
   // Retry loop: a failed check goes back to the model with the reasons.
+  // The input itself never changes — the feedback travels separately.
   let retries = 0;
   while (attempt.result && attempt.checked && !attempt.checked.pass && retries < 2) {
     retries++;
     banner(`check failed — retry ${retries} of 2, telling the model why`);
-    const retryText =
-      `${text}\n\n` +
-      `Your previous attempt was rejected for these reasons:\n` +
-      attempt.checked.reasons.map((r) => `- ${r}`).join('\n') +
-      `\nProduce a corrected result.`;
-    attempt = await runAgent(retryText, label);
+    attempt = await runAgent(text, label, { feedback: attempt.checked.reasons });
     usage.in += attempt.usage.in;
     usage.out += attempt.usage.out;
   }

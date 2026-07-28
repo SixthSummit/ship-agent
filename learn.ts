@@ -12,14 +12,13 @@
 //
 // Run it with: npm run learn
 
-import { config as loadDotenv } from 'dotenv';
-loadDotenv({ quiet: true });
+import './lib/env.ts';
 import Anthropic from '@anthropic-ai/sdk';
-import { createInterface } from 'node:readline/promises';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MODELS } from './agent/model.ts';
 import { readAllExamples } from './lib/examples.ts';
+import { ask, closeAsk } from './lib/ask.ts';
 import { banner, dim } from './lib/print.ts';
 
 const TASK_FILE = join(process.cwd(), 'agent', 'skills', 'task.md');
@@ -33,6 +32,7 @@ async function main() {
       'Run the agent (`npm start`), then `npm run review` to mark outputs good or bad. ' +
         'Corrections collected there are what this command learns from.',
     );
+    closeAsk();
     return;
   }
 
@@ -79,6 +79,7 @@ async function main() {
 
   if (!proposal) {
     console.log('The model returned no proposal. Try again, or edit task.md by hand.');
+    closeAsk();
     return;
   }
 
@@ -88,11 +89,10 @@ async function main() {
   console.log(proposal);
   banner('');
 
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = (await rl.question('Apply this change to agent/skills/task.md? (y/n) '))
+  const answer = (await ask('Apply this change to agent/skills/task.md? (y/n) '))
     .trim()
     .toLowerCase();
-  rl.close();
+  closeAsk();
 
   if (answer === 'y') {
     await writeFile(TASK_FILE, proposal + '\n');

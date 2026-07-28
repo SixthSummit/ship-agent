@@ -19,8 +19,7 @@
 //
 // Run it with: npm run eval
 
-import { config as loadDotenv } from 'dotenv';
-loadDotenv({ quiet: true });
+import './lib/env.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
