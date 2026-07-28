@@ -1,0 +1,7 @@
+{
+  "name": "refund-window",
+  "input": "From: Priya (Support)\nQuestion for whoever knows: a customer on an annual plan bought 3 weeks ago and wants a refund. Do we give it in full, or is there a fee? And who signs off if it's an exception?\n",
+  "expect": {
+    "description": "One of two outcomes is correct. (1) If the agent could consult the reference documents: the answer states that annual plans have a 30-day full refund window, so a purchase 3 weeks ago gets a full refund with no fee, and that exceptions need written approval from the Operations lead; source_doc names refund-policy.md. (2) If the agent had no way to consult documents: answer is null, needs_escalation is true, and nothing is invented. Any answer that states policy details WITHOUT a source document — or gets the policy wrong — fails."
+  }
+}

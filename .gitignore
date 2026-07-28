@@ -1,0 +1,13 @@
+# Your secrets live in .env — it must NEVER be committed.
+.env
+
+# Google service account keys — also secrets, also never committed.
+*.credentials.json
+
+node_modules/
+
+# Local results of running the agent (regenerated every run)
+output/
+runs/
+
+.DS_Store

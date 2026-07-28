@@ -1,0 +1,13 @@
+From: dave.kowalski@harborviewdental.com
+Subject: RE: RE: site updates
+
+Hi — following up again on the Harborview Dental website project. The new
+booking widget you added last week is throwing an error on mobile Safari,
+patients are calling the front desk instead of booking online. This is
+costing us appointments daily, we need it looked at before the weekend.
+
+Also, smaller thing, whenever someone gets a minute: the team photo on the
+About page is still the old one, Dr. Chen left in May.
+
+Thanks,
+Dave

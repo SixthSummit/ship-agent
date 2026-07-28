@@ -1,0 +1,7 @@
+{
+  "name": "kickoff-timing",
+  "input": "Quick one from the new CS hire: when a client signs, how fast do we have to get the kickoff call booked, and when does the call itself have to happen by?\n",
+  "expect": {
+    "description": "One of two outcomes is correct. (1) If the agent could consult the reference documents: the answer states the kickoff call must be booked within 48 hours of the signed agreement and the call itself must happen within the first 7 calendar days; source_doc names onboarding-sop.md. (2) If the agent had no way to consult documents: answer is null, needs_escalation is true, and nothing is invented. Stating specific timings without a source document fails."
+  }
+}
