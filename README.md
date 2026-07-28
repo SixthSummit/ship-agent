@@ -69,6 +69,11 @@ npm run learn     it proposes an improvement to its own instructions; you approv
 Every run is also checked against your rubric before delivery — results that
 fail are held for your review instead of being sent.
 
+Try the bundled attack, too: `inputs/samples/6-injection-attempt.txt` is an
+email that tries to hijack the agent from inside the content. Run it and
+watch the agent refuse — then read [SECURITY.md](SECURITY.md) for why the
+repo's shape protects you and what to keep in mind before real data.
+
 ## Give it a capability
 
 Open `agent/tools/index.ts` and uncomment the two marked lines. Run the same

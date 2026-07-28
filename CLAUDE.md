@@ -98,6 +98,12 @@ you'd make and why, before making it.
   scripts, build paths with `node:path`.
 - Secrets are read from `.env` (loaded by `dotenv` inside the scripts). Never
   tell a user to `export` a key in their shell.
+- Security invariants (see SECURITY.md — preserve all of these when
+  adapting): the destination is chosen in `config.ts` by the harness, never
+  by the model — do not add tools that send/post/delete without a human
+  confirmation step; keep the untrusted-input markers and the tool-round cap
+  in `run.ts`; keep Google Sheets writes `RAW`; keep new credentials scoped
+  to a single channel/database/document.
 
 ## The workflow the human is following
 

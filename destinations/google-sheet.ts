@@ -66,12 +66,17 @@ export const googleSheet: Destination = {
 
     const fieldNames = [...Object.keys(outputFields), 'fields_not_found'];
 
+    // Values are written RAW, not USER_ENTERED: the agent's output is
+    // untrusted input to the sheet, and USER_ENTERED would let a value like
+    // "=HYPERLINK(...)" execute as a live formula. RAW means everything lands
+    // as literal text (dates included) — safe beats convenient here.
+
     // If the sheet is empty, write a header row first.
     const probe = await fetch(`${API}/${sheetId}/values/A1:A1`, { headers });
     if (probe.ok) {
       const data = (await probe.json()) as { values?: string[][] };
       if (!data.values) {
-        await fetch(`${API}/${sheetId}/values/A1:append?valueInputOption=USER_ENTERED`, {
+        await fetch(`${API}/${sheetId}/values/A1:append?valueInputOption=RAW`, {
           method: 'POST',
           headers,
           body: JSON.stringify({ values: [['timestamp', ...fieldNames]] }),
@@ -86,7 +91,7 @@ export const googleSheet: Destination = {
         return v === null || v === undefined ? '' : Array.isArray(v) ? v.join(', ') : String(v);
       }),
     ];
-    const res = await fetch(`${API}/${sheetId}/values/A1:append?valueInputOption=USER_ENTERED`, {
+    const res = await fetch(`${API}/${sheetId}/values/A1:append?valueInputOption=RAW`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ values: [row] }),

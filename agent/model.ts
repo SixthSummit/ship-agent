@@ -30,6 +30,9 @@ export const MODELS = {
   //   { id: 'claude-sonnet-5' }   nearly as good, 40% cheaper
   //   { id: 'claude-haiku-4-5' }  fastest, weakest judgment — fine for pure extraction
 
+  // A cheaper judge than worker is a deliberate tradeoff — grading against an
+  // explicit rubric is easier than the work itself. For high-stakes output,
+  // flip it: make the judge your STRONGEST model and let the worker be cheap.
   judge: { id: 'claude-haiku-4-5' },
 
   learn: { id: 'claude-opus-5' },
